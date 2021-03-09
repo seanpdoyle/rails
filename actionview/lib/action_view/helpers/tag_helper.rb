@@ -6,6 +6,7 @@ require "active_support/core_ext/string/output_safety"
 require "active_support/core_ext/string/inflections"
 require "action_view/helpers/capture_helper"
 require "action_view/helpers/output_safety_helper"
+require "nokogiri"
 
 module ActionView
   module Helpers # :nodoc:
@@ -1355,7 +1356,7 @@ module ActionView
           code_generator.class_eval do |batch|
             batch << "\n" <<
               "def #{method_name}(escape: true, **options, &block)" <<
-              "  self_closing_tag_string(#{name.inspect}, options, escape, '>')" <<
+              "  tag_string(#{name.inspect}, options, escape: escape, &block)" <<
               "end"
           end
         end
@@ -1526,24 +1527,27 @@ module ActionView
         # # => <button id="call_to_action" aria-expanded="false">Get Started!</button>
         # ```
         def attributes(attributes = nil)
-          tag_options(attributes.to_h).to_s.strip.html_safe
+          element = content_tag_string("input", nil, attributes.to_h).dup
+          element.delete_prefix!("<input")
+          element.delete_suffix!(">")
+          element.strip!
+          element.html_safe
         end
 
         def content_tag_string(name, content, options, escape = true) # :nodoc:
-          tag_options = tag_options(options, escape) if options
+          content     = ERB::Util.unwrapped_html_escape(content) if escape
+          attributes  = tag_options(options, escape)
+          document    = Nokogiri::HTML::Document.new
+          element     = document.create_element name.to_s
 
-          if escape && content.present?
-            content = ERB::Util.unwrapped_html_escape(content)
-          end
-          # Freezing first lets the SafeBuffer share this string's contents, instead
-          # of Ruby allocating a hidden string for both to share.
-          "<#{name}#{tag_options}>#{PRE_CONTENT_STRINGS[name]}#{content}</#{name}>".freeze.html_safe
+          attributes.each { |attribute, value| element[attribute] = CGI.unescapeHTML(value.to_s) } if attributes.present?
+          element.inner_html = [PRE_CONTENT_STRINGS[name], content].join
+          element.to_html(save_with: Nokogiri::XML::Node::SaveOptions::AS_HTML).html_safe
         end
 
         def tag_options(options, escape = true) # :nodoc:
           return if options.blank?
-          output = +""
-          sep    = " "
+          output = {}
           options.each_pair do |key, value|
             next if key.blank?
 
@@ -1558,7 +1562,6 @@ module ActionView
                 nested_name = k.to_s
                 next if nested_name.blank?
 
-                output << sep
                 append_prefix_tag_option(output, name, nested_name, v, escape)
               end
             elsif type == :aria && value.is_a?(Hash)
@@ -1578,12 +1581,10 @@ module ActionView
                   v = v.to_s
                 end
 
-                output << sep
                 append_prefix_tag_option(output, name, nested_name, v, escape)
               end
             elsif type == :boolean
               if value
-                output << sep
                 if (String === value || Symbol === value) && (key == :hidden || key == "hidden")
                   # hidden also takes a keyword, such as "until-found"
                   append_tag_option(output, name, value, escape)
@@ -1592,7 +1593,6 @@ module ActionView
                 end
               end
             elsif !value.nil?
-              output << sep
               append_tag_option(output, name, value, escape)
             end
           end
@@ -1615,27 +1615,23 @@ module ActionView
           end
 
           def boolean_tag_option(key)
-            output = +""
+            output = {}
             append_boolean_tag_option(output, key)
             output
           end
 
           def append_boolean_tag_option(output, key)
             key = key.to_s
-            output << key
-            output << "=\""
-            output << key
-            output << "\""
+            output[key] = key
           end
 
           def tag_option(key, value, escape)
-            output = +""
+            output = {}
             append_tag_option(output, key, value, escape)
             output
           end
 
-          # Appends a single attribute to +output+ without allocating an
-          # intermediate string per attribute.
+          # Stores a single attribute into the +output+ Hash.
           def append_tag_option(output, key, value, escape)
             key = key.to_s
             key = ERB::Util.xml_name_escape(key) if escape
@@ -1653,14 +1649,11 @@ module ActionView
             end
             value = value.gsub('"', "&quot;") if value.include?('"')
 
-            output << key
-            output << "=\""
-            output << value
-            output << "\""
+            output[key] = value.to_s.html_safe
           end
 
           def prefix_tag_option(prefix, key, value, escape)
-            output = +""
+            output = {}
             append_prefix_tag_option(output, prefix, key, value, escape)
             output
           end
@@ -1760,7 +1753,9 @@ module ActionView
           tag_builder
         else
           ensure_valid_html5_tag_name(name)
-          "<#{name}#{tag_builder.tag_options(options, escape) if options}#{open ? ">" : " />"}".freeze.html_safe
+          element = tag_builder.content_tag_string(name, nil, options, escape)
+          element = element.delete_suffix("</#{name}>") if open
+          element.html_safe
         end
       end
 

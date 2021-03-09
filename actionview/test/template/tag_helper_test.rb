@@ -22,8 +22,8 @@ class TagHelperTest < ActionView::TestCase
   end
 
   def test_tag
-    assert_equal "<br />", tag("br")
-    assert_equal "<br clear=\"left\" />", tag(:br, clear: "left")
+    assert_dom_equal "<br />", tag("br")
+    assert_dom_equal "<br clear=\"left\" />", tag(:br, clear: "left")
     assert_equal "<br>", tag("br", nil, true)
   end
 
@@ -83,7 +83,7 @@ class TagHelperTest < ActionView::TestCase
   def test_tag_options_with_array_of_numeric
     str = tag(:input, value: [123, 456])
 
-    assert_equal("<input value=\"123 456\" />", str)
+    assert_dom_equal("<input value=\"123 456\" />", str)
   end
 
   def test_tag_options_with_array_of_random_objects
@@ -95,11 +95,11 @@ class TagHelperTest < ActionView::TestCase
 
     str = tag(:input, value: [klass.new])
 
-    assert_equal("<input value=\"hello\" />", str)
+    assert_dom_equal("<input value=\"hello\" />", str)
   end
 
   def test_tag_options_rejects_nil_option
-    assert_equal "<p />", tag("p", ignored: nil)
+    assert_dom_equal "<p />", tag("p", ignored: nil)
   end
 
   def test_tag_builder_options_rejects_nil_option
@@ -107,7 +107,7 @@ class TagHelperTest < ActionView::TestCase
   end
 
   def test_tag_options_accepts_false_option
-    assert_equal "<p value=\"false\" />", tag("p", value: false)
+    assert_dom_equal "<p value=\"false\" />", tag("p", value: false)
   end
 
   def test_tag_builder_options_accepts_false_option
@@ -115,25 +115,25 @@ class TagHelperTest < ActionView::TestCase
   end
 
   def test_tag_options_accepts_blank_option
-    assert_equal "<p included=\"\" />", tag("p", included: "")
+    assert_dom_equal "<p included=\"\" />", tag("p", included: "")
   end
 
   def test_tag_options_rejects_blank_key
-    assert_equal "<p />", tag("p", "" => "value")
+    assert_dom_equal "<p />", tag("p", "" => "value")
     assert_equal "<p />", tag("p", nil => "value")
     assert_equal '<p class="a" />', tag("p", "" => "value", "class" => "a")
     assert_equal '<p class="a" />', tag("p", nil => "value", "class" => "a")
   end
 
   def test_tag_options_rejects_blank_data_key
-    assert_equal "<p />", tag("p", data: { "" => "value" })
+    assert_dom_equal "<p />", tag("p", data: { "" => "value" })
     assert_equal "<p />", tag("p", data: { nil => "value" })
     assert_equal '<p data-x="y" />', tag("p", data: { "" => "value", "x" => "y" })
     assert_equal '<p data-x="y" />', tag("p", data: { nil => "value", "x" => "y" })
   end
 
   def test_tag_options_rejects_blank_aria_key
-    assert_equal "<p />", tag("p", aria: { "" => "value" })
+    assert_dom_equal "<p />", tag("p", aria: { "" => "value" })
     assert_equal "<p />", tag("p", aria: { nil => "value" })
     assert_equal '<p aria-x="y" />', tag("p", aria: { "" => "value", "x" => "y" })
     assert_equal '<p aria-x="y" />', tag("p", aria: { nil => "value", "x" => "y" })
@@ -144,11 +144,11 @@ class TagHelperTest < ActionView::TestCase
   end
 
   def test_tag_options_accepts_symbol_option_when_not_escaping
-    assert_equal "<p value=\"symbol\" />", tag("p", { value: :symbol }, false, false)
+    assert_dom_equal "<p value=\"symbol\" />", tag("p", { value: :symbol }, false, false)
   end
 
   def test_tag_options_accepts_integer_option_when_not_escaping
-    assert_equal "<p value=\"42\" />", tag("p", { value: 42 }, false, false)
+    assert_dom_equal "<p value=\"42\" />", tag("p", { value: 42 }, false, false)
   end
 
   def test_tag_options_converts_boolean_option
@@ -187,7 +187,7 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_builder_do_not_modify_html_safe_options
     html_safe_str = '"'.html_safe
-    assert_equal "<p value=\"&quot;\" />", tag("p", value: html_safe_str)
+    assert_dom_equal "<p value=\"&quot;\" />", tag("p", value: html_safe_str)
     assert_equal '"', html_safe_str
     assert_predicate html_safe_str, :html_safe?
   end
@@ -212,10 +212,10 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_with_dangerous_aria_attribute_name
     escaped_dangerous_chars = "_" * COMMON_DANGEROUS_CHARS.size
-    assert_equal "<the-name aria-#{escaped_dangerous_chars}=\"the value\" />",
+    assert_equal "<the-name aria-#{escaped_dangerous_chars}=\"the value\"></the-name>",
                  tag("the-name", aria: { COMMON_DANGEROUS_CHARS => "the value" })
 
-    assert_equal "<the-name aria-#{COMMON_DANGEROUS_CHARS}=\"the value\" />",
+    assert_equal "<the-name aria-#{COMMON_DANGEROUS_CHARS}=\"the value\"></the-name>",
                  tag("the-name", { aria: { COMMON_DANGEROUS_CHARS => "the value" } }, false, false)
   end
 
@@ -230,10 +230,10 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_with_dangerous_data_attribute_name
     escaped_dangerous_chars = "_" * COMMON_DANGEROUS_CHARS.size
-    assert_equal "<the-name data-#{escaped_dangerous_chars}=\"the value\" />",
+    assert_equal "<the-name data-#{escaped_dangerous_chars}=\"the value\"></the-name>",
                  tag("the-name", data: { COMMON_DANGEROUS_CHARS => "the value" })
 
-    assert_equal "<the-name data-#{COMMON_DANGEROUS_CHARS}=\"the value\" />",
+    assert_equal "<the-name data-#{COMMON_DANGEROUS_CHARS}=\"the value\"></the-name>",
                  tag("the-name", { data: { COMMON_DANGEROUS_CHARS => "the value" } }, false, false)
   end
 
@@ -248,10 +248,10 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_with_dangerous_unknown_attribute_name
     escaped_dangerous_chars = "_" * COMMON_DANGEROUS_CHARS.size
-    assert_equal "<the-name #{escaped_dangerous_chars}=\"the value\" />",
+    assert_equal "<the-name #{escaped_dangerous_chars}=\"the value\"></the-name>",
                  tag("the-name", COMMON_DANGEROUS_CHARS => "the value")
 
-    assert_equal "<the-name #{COMMON_DANGEROUS_CHARS}=\"the value\" />",
+    assert_equal "<the-name #{COMMON_DANGEROUS_CHARS}=\"the value\"></the-name>",
                  tag("the-name", { COMMON_DANGEROUS_CHARS => "the value" }, false, false)
   end
 
@@ -272,15 +272,15 @@ class TagHelperTest < ActionView::TestCase
   end
 
   def test_tag_with_whitespace_symbol_data_attribute_name_is_skipped
-    assert_equal "<img />", tag("img", data: { " ": "/onerror=alert(1)//" })
+    assert_dom_equal "<img />", tag("img", data: { " ": "/onerror=alert(1)//" })
   end
 
   def test_tag_with_whitespace_symbol_aria_attribute_name_is_skipped
-    assert_equal "<img />", tag("img", aria: { " ": "/onerror=alert(1)//" })
+    assert_dom_equal "<img />", tag("img", aria: { " ": "/onerror=alert(1)//" })
   end
 
   def test_tag_with_attribute_name_that_is_blank_before_conversion_is_skipped
-    assert_equal "<img />", tag("img", { false => "/onerror=alert(1)//" })
+    assert_dom_equal "<img />", tag("img", { false => "/onerror=alert(1)//" })
     assert_equal "<img />", tag("img", { [] => "/onerror=alert(1)//" })
     assert_equal "<img />", tag("img", { data: { false => "x" } })
     assert_equal "<img />", tag("img", { aria: { false => "x" } })
@@ -457,18 +457,18 @@ class TagHelperTest < ActionView::TestCase
 
   def test_content_tag_with_unescaped_array_class
     str = content_tag("p", "limelight", { class: ["song", "play>"] }, false)
-    assert_equal "<p class=\"song play>\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play>\">limelight</p>", str
 
     str = content_tag("p", "limelight", { class: ["song", ["play>"]] }, false)
-    assert_equal "<p class=\"song play>\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play>\">limelight</p>", str
   end
 
   def test_tag_builder_with_unescaped_array_class
     str = tag.p "limelight", class: ["song", "play>"], escape: false
-    assert_equal "<p class=\"song play>\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play>\">limelight</p>", str
 
     str = tag.p "limelight", class: ["song", ["play>"]], escape: false
-    assert_equal "<p class=\"song play>\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play>\">limelight</p>", str
   end
 
   def test_content_tag_with_empty_array_class
@@ -550,10 +550,10 @@ class TagHelperTest < ActionView::TestCase
 
   def test_content_tag_with_unescaped_conditional_hash_classes
     str = content_tag("p", "limelight", { class: { "song": true, "play>": true } }, false)
-    assert_equal "<p class=\"song play>\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play>\">limelight</p>", str
 
     str = content_tag("p", "limelight", { class: ["song", { "play>": true }] }, false)
-    assert_equal "<p class=\"song play>\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play>\">limelight</p>", str
   end
 
   def test_content_tag_with_invalid_html_tag
@@ -576,10 +576,10 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_builder_with_unescaped_conditional_hash_classes
     str = tag.p "limelight", class: { "song": true, "play>": true }, escape: false
-    assert_equal "<p class=\"song play>\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play>\">limelight</p>", str
 
     str = tag.p "limelight", class: ["song", { "play>": true }], escape: false
-    assert_equal "<p class=\"song play>\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play>\">limelight</p>", str
   end
 
   def test_token_list_and_class_names
@@ -608,7 +608,7 @@ class TagHelperTest < ActionView::TestCase
     classes = Set["song", { "play>" => true, hidden: false }, nil]
     assert_equal '<p class="song play&gt;"></p>', tag.p(class: classes)
     assert_equal '<p class="song play&gt;">limelight</p>', content_tag("p", "limelight", class: classes)
-    assert_equal '<p class="song play&gt;" />', tag("p", class: classes)
+    assert_dom_equal '<p class="song play&gt;" />', tag("p", class: classes)
     assert_equal '<p class="song play>"></p>', tag.p(class: classes, escape: false)
     assert_equal '<p class=""></p>', tag.p(class: Set.new)
     assert_equal '<p class="before song play&gt;"></p>', tag.p(class: ["before", classes])
@@ -722,7 +722,7 @@ class TagHelperTest < ActionView::TestCase
       <input type="text" xss="&quot;&gt;&lt;script&gt;alert()&lt;/script&gt;">
     HTML
 
-    assert_equal expected_output, render_erb(<<~HTML.strip)
+    assert_dom_equal expected_output, render_erb(<<~HTML.strip)
       <input type="text" <%= tag.attributes xss: '"><script>alert()</script>' %>>
     HTML
   end
@@ -751,13 +751,13 @@ class TagHelperTest < ActionView::TestCase
   end
 
   def test_tag_honors_html_safe_with_escaped_array_class
-    assert_equal '<p class="song&gt; play>" />', tag("p", class: ["song>", raw("play>")])
-    assert_equal '<p class="song> play&gt;" />', tag("p", class: [raw("song>"), "play>"])
+    assert_dom_equal '<p class="song&gt; play>" />', tag("p", class: ["song>", raw("play>")])
+    assert_dom_equal '<p class="song> play&gt;" />', tag("p", class: [raw("song>"), "play>"])
   end
 
   def test_tag_builder_honors_html_safe_with_escaped_array_class
-    assert_equal '<p class="song&gt; play>"></p>', tag.p(class: ["song>", raw("play>")])
-    assert_equal '<p class="song> play&gt;"></p>', tag.p(class: [raw("song>"), "play>"])
+    assert_dom_equal '<p class="song&gt; play>"></p>', tag.p(class: ["song>", raw("play>")])
+    assert_dom_equal '<p class="song> play&gt;"></p>', tag.p(class: [raw("song>"), "play>"])
   end
 
   def test_tag_does_not_honor_html_safe_double_quotes_as_attributes
@@ -778,7 +778,7 @@ class TagHelperTest < ActionView::TestCase
   end
 
   def test_disable_escaping
-    assert_equal '<a href="&amp;" />', tag("a", { href: "&amp;" }, false, false)
+    assert_dom_equal '<a href="&amp;" />', tag("a", { href: "&amp;" }, false, false)
   end
 
   def test_tag_builder_disable_escaping

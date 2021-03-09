@@ -1,3 +1,8 @@
+*   Implement `tag` and `content_tag` helpers as wrappers around
+    `Nokogiri::XML::Node#to_html`.
+
+    *Sean Doyle*
+
 *   Introduce `label_text` form helper
 
     Generate the text-only label contents for a field:
