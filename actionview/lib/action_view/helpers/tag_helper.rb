@@ -1538,6 +1538,7 @@ module ActionView
           content     = ERB::Util.unwrapped_html_escape(content) if escape
           attributes  = tag_options(options, escape)
           document    = Nokogiri::HTML::Document.new
+          document.encoding = content.encoding.to_s if content
           element     = document.create_element name.to_s
 
           attributes.each { |attribute, value| element[attribute] = CGI.unescapeHTML(value.to_s) } if attributes.present?
