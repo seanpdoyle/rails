@@ -1535,9 +1535,11 @@ module ActionView
         end
 
         def content_tag_string(name, content, options, escape = true) # :nodoc:
+          TagHelper.ensure_valid_html5_tag_name(name)
+
           content     = ERB::Util.unwrapped_html_escape(content) if escape
           attributes  = tag_options(options, escape)
-          document    = Nokogiri::HTML::Document.new
+          document    = Nokogiri::HTML5::Document.new
           document.encoding = content.encoding.to_s if content
           element     = document.create_element name.to_s
 

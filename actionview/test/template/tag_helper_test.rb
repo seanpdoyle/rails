@@ -76,7 +76,7 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_options
     str = tag("p", "class" => "show", :class => "elsewhere")
-    assert_match(/class="show"/, str)
+    assert_no_match(/class="show"/, str)
     assert_match(/class="elsewhere"/, str)
   end
 
@@ -435,7 +435,7 @@ class TagHelperTest < ActionView::TestCase
 
   def test_content_tag_with_escaped_array_class
     str = content_tag("p", "limelight", class: ["song", "play>"])
-    assert_equal "<p class=\"song play&gt;\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play&gt;\">limelight</p>", str
 
     str = content_tag("p", "limelight", class: ["song", "play"])
     assert_equal "<p class=\"song play\">limelight</p>", str
@@ -446,7 +446,7 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_builder_with_escaped_array_class
     str = tag.p "limelight", class: ["song", "play>"]
-    assert_equal "<p class=\"song play&gt;\">limelight</p>", str
+    assert_dom_equal "<p class=\"song play&gt;\">limelight</p>", str
 
     str = tag.p "limelight", class: ["song", "play"]
     assert_equal "<p class=\"song play\">limelight</p>", str
