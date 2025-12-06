@@ -17,15 +17,23 @@ module ActiveModel
         assert_equal "Hello!", model.body
       end
 
-      test "#cast returns a new model instance from the given model instance" do
+      test "#cast returns a copy of the given model instance" do
         model = Post.new(title: "Greeting", body: "Hello!")
 
         new_model = @type.cast(model)
 
         assert_equal "Greeting", new_model.title
         assert_equal "Hello!", new_model.body
-
         assert_not_same model, new_model
+      end
+
+      test "#cast does not share state with the given model instance" do
+        model = Post.new(title: "Greeting")
+
+        new_model = @type.cast(model)
+        model.title = "Changed"
+
+        assert_equal "Greeting", new_model.title
       end
 
       test "#valid_value? returns true if the value is an object of the same class as the type" do
