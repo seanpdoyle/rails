@@ -25,8 +25,8 @@ module ActiveModel
     class Collection < Value
       def initialize(**args)
         @element_type = args.delete(:element_type)
-        @type_object = Type.lookup(element_type, **args)
         @serializer = args.delete(:serializer) || ActiveSupport::JSON
+        @type_object = lookup_element_type(element_type, **args)
         super()
       end
 
@@ -40,15 +40,15 @@ module ActiveModel
       end
 
       def serializable?(value)
-        value.all? { |el| @type_object.serializable?(el) }
+        Array(value).all? { |el| @type_object.serializable?(el) }
       end
 
       def serialize(value)
-        serializer.encode(value.map { |el| @type_object.serialize(el) })
+        serializer.encode(Array(value).map { |el| @type_object.serialize(el) })
       end
 
       def deserialize(value)
-        serializer.decode(value).map { |el| @type_object.deserialize(el) }
+        Array(decode(value)).map { |el| @type_object.deserialize(el) }
       end
 
       def assert_valid_value(value)
@@ -66,11 +66,35 @@ module ActiveModel
       end
 
       def valid_value?(value)
-        value.is_a?(Array) && value.all? { |el| @type_object.valid_value?(el) }
+        case value
+        when nil
+          true
+        when Array
+          value.all? { |el| @type_object.valid_value?(el) }
+        else
+          false
+        end
+      end
+
+      def force_equality?(value) # :nodoc:
+        value.is_a?(Array)
       end
 
       private
         attr_reader :element_type, :serializer
+
+        def lookup_element_type(...)
+          Type.lookup(...)
+        end
+
+        def decode(value)
+          case value
+          when ::String
+            serializer.decode(value)
+          else
+            value
+          end
+        end
     end
   end
 end
