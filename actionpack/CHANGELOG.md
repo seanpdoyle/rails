@@ -1,3 +1,14 @@
+*   Add `config.action_controller.rate_limit_clock_aligned_windows` to align rate limit windows to the clock
+
+    When `true`, rate limit windows declared by `rate_limit` begin at fixed
+    intervals of `within:` (for example, at `:00`, `:10`, `:20` for
+    `within: 10.minutes`) rather than at the first request. This makes it
+    possible to know when a window ends without reading a cache entry's expiry.
+
+    Defaults to `true` for applications that load 8.2 defaults.
+
+    *Sean Doyle*
+
 *   On Ruby 3.4 and 4.0, the debug exceptions page highlights the error
     location only when the prism gem in the bundle is the version shipped
     with Ruby.

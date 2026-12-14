@@ -155,6 +155,43 @@ class RateLimitingTest < ActionController::TestCase
     end
   end
 
+  test "limit windows begin with the first request by default" do
+    freeze_time Time.current.beginning_of_minute + 1.second
+    get :limited
+    get :limited
+    assert_response :ok
+
+    travel 1.second
+    assert_raises ActionController::TooManyRequests do
+      get :limited
+    end
+  end
+
+  test "limit windows are aligned to the clock when rate_limit_clock_aligned_windows is true" do
+    RateLimitedController.with(rate_limit_clock_aligned_windows: true) do
+      freeze_time Time.current.beginning_of_minute + 1.second
+      get :limited
+      get :limited
+      assert_response :ok
+
+      travel 1.second
+      get :limited
+      assert_response :ok
+    end
+  end
+
+  test "clock aligned limit windows include the window in the cache key" do
+    RateLimitedController.with(rate_limit_clock_aligned_windows: true) do
+      freeze_time
+      window = Time.now.to_i / 2.seconds.to_i
+
+      assert_notification("rate_limit.action_controller", cache_key: "rate-limit:rate_limited:#{request.remote_ip}:#{window}") do
+        3.times { get :limited }
+      rescue ActionController::TooManyRequests
+      end
+    end
+  end
+
   test "limit by callable" do
     get :limited_with
     get :limited_with

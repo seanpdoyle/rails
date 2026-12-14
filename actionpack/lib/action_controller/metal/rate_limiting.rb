@@ -4,12 +4,21 @@ module ActionController # :nodoc:
   module RateLimiting
     extend ActiveSupport::Concern
 
+    included do
+      # Aligns rate limit windows to the clock rather than to the first request.
+      # Configured by `config.action_controller.rate_limit_clock_aligned_windows`.
+      class_attribute :rate_limit_clock_aligned_windows, instance_writer: false, default: false
+    end
+
     module ClassMethods
       # Applies a rate limit to all actions or those specified by the normal
       # `before_action` filters with `only:` and `except:`.
       #
       # The maximum number of requests allowed is specified by `to:` and constrained to
-      # the window of time given by `within:`.
+      # the window of time given by `within:`. By default, a window begins with the
+      # first request. When `config.action_controller.rate_limit_clock_aligned_windows`
+      # is `true`, windows are aligned to the clock instead. For example, with
+      # `within: 10.minutes`, the windows begin at `:00`, `:10`, `:20`, and so on.
       #
       # Both `to:` and `within:` can be static values, callables,
       # or method names (as symbols) that will be evaluated in the context of the
@@ -93,7 +102,8 @@ module ActionController # :nodoc:
         to = to.is_a?(Symbol) ? send(to) : (to.respond_to?(:call) ? instance_exec(&to) : to)
         within = within.is_a?(Symbol) ? send(within) : (within.respond_to?(:call) ? instance_exec(&within) : within)
 
-        cache_key = ["rate-limit", scope, name, by].compact.join(":")
+        window = Time.now.to_i / within.to_i if rate_limit_clock_aligned_windows
+        cache_key = ["rate-limit", scope, name, by, window].compact.join(":")
         count = store.increment(cache_key, 1, expires_in: within)
         if count && count > to
           ActiveSupport::Notifications.instrument("rate_limit.action_controller",
