@@ -102,7 +102,7 @@ module ActiveModel
 
       assert_equal expected_attributes, data.attributes.except("post_model")
       assert_equal post.attributes, data.attributes["post_model"].attributes
-      assert_same post, data.attributes["post_model"]
+      assert_not_same post, data.attributes["post_model"]
     end
 
     test "assigning aliased attributes" do
@@ -121,7 +121,20 @@ module ActiveModel
       )
 
       assert_equal post.attributes, data.attributes["post_model"].attributes
-      assert_same post, data.attributes["post_model"]
+      assert_not_same post, data.attributes["post_model"]
+    end
+
+    test "model attribute defaults are not shared between instances" do
+      model_class = Class.new do
+        include ActiveModel::Attributes
+
+        attribute :post_model, :model, class_name: "Post", default: Post.new(title: "Default")
+      end
+
+      first, second = model_class.new, model_class.new
+      first.post_model.title = "Changed"
+
+      assert_equal "Default", second.post_model.title
     end
 
     test "reading attribute names" do

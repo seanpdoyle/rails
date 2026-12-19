@@ -213,4 +213,65 @@ class ModelAttributeTest < ActiveRecord::TestCase
     assert_equal "Changed", record.post.author.name
     assert_predicate record.post.author, :name_changed?
   end
+
+  test "reading a nested :model attribute does not mark the record as changed" do
+    record = ModelDataTypeOnText.create!(post: Post.new(author: Author.new(name: "Matz")))
+
+    record.reload
+    record.post.author.name
+
+    assert_not_predicate record, :changed?
+  end
+
+  test "assigning the same :model instance to multiple records does not share it" do
+    post = Post.new(title: "Rails")
+    first = ModelDataTypeOnText.new(post: post)
+    second = ModelDataTypeOnText.new(post: post)
+
+    first.post.title = "Changed"
+
+    assert_equal "Rails", second.post.title
+    assert_equal "Rails", post.title
+  end
+
+  test "insert_all writes :model attribute Hash to text column" do
+    ModelDataTypeOnText.insert_all([{ post: { title: "Rails" } }])
+
+    assert_equal "Rails", ModelDataTypeOnText.last.post.title
+  end
+
+  test "upsert_all writes :model attribute Hash to text column" do
+    ModelDataTypeOnText.upsert_all([{ post: { title: "Rails" } }])
+
+    assert_equal "Rails", ModelDataTypeOnText.last.post.title
+  end
+
+  test "assigning nil to a persisted :model attribute is a change in place" do
+    record = ModelDataTypeOnText.create!(post: Post.new(title: "Rails"))
+    record.reload
+
+    record.post = nil
+
+    assert_nil record.post
+    assert record.attribute_changed_in_place?(:post)
+  end
+
+  test "reads :model attribute from text column that contains unknown keys" do
+    insert_raw_post %({"title":"Rails","removed":"value"})
+
+    assert_equal "Rails", ModelDataTypeOnText.last.post.title
+  end
+
+  test "reads blank text column as nil :model attribute" do
+    insert_raw_post ""
+
+    assert_nil ModelDataTypeOnText.last.post
+  end
+
+  private
+    def insert_raw_post(value)
+      table = @connection.quote_table_name(ModelDataTypeOnText.table_name)
+
+      @connection.insert("INSERT INTO #{table} (post) VALUES (#{@connection.quote(value)})")
+    end
 end
