@@ -6,8 +6,6 @@ class User
   include ActiveModel::Dirty
   include ActiveModel::SecurePassword
 
-  attribute :name, :string
-
   define_model_callbacks :create
 
   attribute :password_digest
