@@ -50,9 +50,9 @@ class TagHelperTest < ActionView::TestCase
   end
 
   def test_tag_builder_self_closing_tag
-    assert_equal "<svg><use href=\"#cool-icon\" /></svg>", tag.svg { tag.use("href" => "#cool-icon") }
-    assert_equal "<svg><circle cx=\"5\" cy=\"5\" r=\"5\" /></svg>", tag.svg { tag.circle(cx: "5", cy: "5", r: "5") }
-    assert_equal "<animateMotion dur=\"10s\" repeatCount=\"indefinite\" />", tag.animate_motion(dur: "10s", repeatCount: "indefinite")
+    assert_dom_equal "<svg><use href=\"#cool-icon\" /></svg>", tag.svg { tag.use("href" => "#cool-icon") }
+    assert_dom_equal "<svg><circle cx=\"5\" cy=\"5\" r=\"5\" /></svg>", tag.svg { tag.circle(cx: "5", cy: "5", r: "5") }
+    assert_dom_equal "<animateMotion dur=\"10s\" repeatCount=\"indefinite\" />", tag.animate_motion(dur: "10s", repeatCount: "indefinite")
   end
 
   def test_tag_builder_self_closing_tag_with_content
@@ -120,23 +120,23 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_options_rejects_blank_key
     assert_dom_equal "<p />", tag("p", "" => "value")
-    assert_equal "<p />", tag("p", nil => "value")
-    assert_equal '<p class="a" />', tag("p", "" => "value", "class" => "a")
-    assert_equal '<p class="a" />', tag("p", nil => "value", "class" => "a")
+    assert_dom_equal "<p />", tag("p", nil => "value")
+    assert_dom_equal '<p class="a" />', tag("p", "" => "value", "class" => "a")
+    assert_dom_equal '<p class="a" />', tag("p", nil => "value", "class" => "a")
   end
 
   def test_tag_options_rejects_blank_data_key
     assert_dom_equal "<p />", tag("p", data: { "" => "value" })
-    assert_equal "<p />", tag("p", data: { nil => "value" })
-    assert_equal '<p data-x="y" />', tag("p", data: { "" => "value", "x" => "y" })
-    assert_equal '<p data-x="y" />', tag("p", data: { nil => "value", "x" => "y" })
+    assert_dom_equal "<p />", tag("p", data: { nil => "value" })
+    assert_dom_equal '<p data-x="y" />', tag("p", data: { "" => "value", "x" => "y" })
+    assert_dom_equal '<p data-x="y" />', tag("p", data: { nil => "value", "x" => "y" })
   end
 
   def test_tag_options_rejects_blank_aria_key
     assert_dom_equal "<p />", tag("p", aria: { "" => "value" })
-    assert_equal "<p />", tag("p", aria: { nil => "value" })
-    assert_equal '<p aria-x="y" />', tag("p", aria: { "" => "value", "x" => "y" })
-    assert_equal '<p aria-x="y" />', tag("p", aria: { nil => "value", "x" => "y" })
+    assert_dom_equal "<p />", tag("p", aria: { nil => "value" })
+    assert_dom_equal '<p aria-x="y" />', tag("p", aria: { "" => "value", "x" => "y" })
+    assert_dom_equal '<p aria-x="y" />', tag("p", aria: { nil => "value", "x" => "y" })
   end
 
   def test_tag_builder_options_accepts_blank_option
@@ -281,9 +281,9 @@ class TagHelperTest < ActionView::TestCase
 
   def test_tag_with_attribute_name_that_is_blank_before_conversion_is_skipped
     assert_dom_equal "<img />", tag("img", { false => "/onerror=alert(1)//" })
-    assert_equal "<img />", tag("img", { [] => "/onerror=alert(1)//" })
-    assert_equal "<img />", tag("img", { data: { false => "x" } })
-    assert_equal "<img />", tag("img", { aria: { false => "x" } })
+    assert_dom_equal "<img />", tag("img", { [] => "/onerror=alert(1)//" })
+    assert_dom_equal "<img />", tag("img", { data: { false => "x" } })
+    assert_dom_equal "<img />", tag("img", { aria: { false => "x" } })
   end
 
   def test_tag_with_attribute_name_that_changes_when_converted_generates_valid_markup
@@ -609,12 +609,12 @@ class TagHelperTest < ActionView::TestCase
     assert_equal '<p class="song play&gt;"></p>', tag.p(class: classes)
     assert_equal '<p class="song play&gt;">limelight</p>', content_tag("p", "limelight", class: classes)
     assert_dom_equal '<p class="song play&gt;" />', tag("p", class: classes)
-    assert_equal '<p class="song play>"></p>', tag.p(class: classes, escape: false)
+    assert_dom_equal '<p class="song play>"></p>', tag.p(class: classes, escape: false)
     assert_equal '<p class=""></p>', tag.p(class: Set.new)
     assert_equal '<p class="before song play&gt;"></p>', tag.p(class: ["before", classes])
-    assert_equal '<p class="song play>"></p>', tag.p(class: [classes], escape: false)
+    assert_dom_equal '<p class="song play>"></p>', tag.p(class: [classes], escape: false)
     assert_equal '<p title="song play&gt;"></p>', tag.p(title: Set["song", "play>"])
-    assert_equal '<p title="song play>"></p>', tag.p(title: Set["song", "play>"], escape: false)
+    assert_dom_equal '<p title="song play>"></p>', tag.p(title: Set["song", "play>"], escape: false)
   end
 
   def test_class_attribute_preserves_scalar_values

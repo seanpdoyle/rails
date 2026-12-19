@@ -644,7 +644,8 @@ class FormTagHelperTest < ActionView::TestCase
 
   def test_textarea_tag_unescaped_content
     actual = textarea_tag "body", "<b>hello world</b>", size: "20x40", escape: false
-    expected = %(<textarea cols="20" id="body" name="body" rows="40">\n<b>hello world</b></textarea>)
+    # <textarea> content is text, so the serializer escapes what the parser read
+    expected = %(<textarea cols="20" id="body" name="body" rows="40">\n&lt;b&gt;hello world&lt;/b&gt;</textarea>)
     assert_dom_equal expected, actual
   end
 

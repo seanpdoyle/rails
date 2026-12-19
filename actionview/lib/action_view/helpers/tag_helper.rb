@@ -50,6 +50,13 @@ module ActionView
         "textarea" => "\n",
       }.freeze
 
+      # Elements whose content the HTML parser reads as raw text, without
+      # decoding character references or recognizing markup. The serializer
+      # writes their text back out verbatim, so it must already be escaped.
+      RAW_TEXT_ELEMENTS = %w(script style xmp iframe noembed noframes noscript plaintext).to_set
+      RAW_TEXT_ELEMENTS.merge(RAW_TEXT_ELEMENTS.map(&:to_sym))
+      RAW_TEXT_ELEMENTS.freeze
+
       # Action View Tag Builder
       # =======================
       #
@@ -1537,15 +1544,25 @@ module ActionView
         def content_tag_string(name, content, options, escape = true) # :nodoc:
           TagHelper.ensure_valid_html5_tag_name(name)
 
-          content     = ERB::Util.unwrapped_html_escape(content) if escape
           attributes  = tag_options(options, escape)
           document    = Nokogiri::HTML5::Document.new
-          document.encoding = content.encoding.to_s if content
+          document.encoding = (String === content ? content.encoding : Encoding::UTF_8).name
           element     = document.create_element name.to_s
 
           attributes.each { |attribute, value| element[attribute] = CGI.unescapeHTML(value.to_s) } if attributes.present?
-          element.inner_html = [PRE_CONTENT_STRINGS[name], content].join
-          element.to_html(save_with: Nokogiri::XML::Node::SaveOptions::AS_HTML).html_safe
+
+          unless content.nil?
+            if escape && !content.html_safe? && !RAW_TEXT_ELEMENTS.include?(name)
+              # Unsafe content is text: Nokogiri escapes it as it serializes.
+              element.content = "#{PRE_CONTENT_STRINGS[name]}#{content}"
+            else
+              # Safe content is markup: parse it in the element's context.
+              content = ERB::Util.unwrapped_html_escape(content) if escape
+              element.inner_html = "#{PRE_CONTENT_STRINGS[name]}#{content}"
+            end
+          end
+
+          element.to_html.freeze.html_safe
         end
 
         def tag_options(options, escape = true) # :nodoc:
@@ -1613,8 +1630,8 @@ module ActionView
             content_tag_string(name, content, options, escape)
           end
 
-          def self_closing_tag_string(name, options, escape = true, tag_suffix = " />")
-            "<#{name}#{tag_options(options, escape)}#{tag_suffix}".freeze.html_safe
+          def self_closing_tag_string(name, options, escape = true)
+            content_tag_string(name, nil, options, escape)
           end
 
           def boolean_tag_option(key)
