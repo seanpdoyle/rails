@@ -1549,18 +1549,22 @@ module ActionView
 
           attributes.each { |attribute, value| element[attribute] = value } if attributes
 
-          unless content.nil?
-            if escape && !content.html_safe? && !RAW_TEXT_ELEMENTS.include?(name)
-              # Unsafe content is text: Nokogiri escapes it as it serializes.
-              element.content = "#{PRE_CONTENT_STRINGS[name]}#{content}"
-            else
-              # Safe content is markup: parse it in the element's context.
-              content = ERB::Util.unwrapped_html_escape(content) if escape
-              element.inner_html = "#{PRE_CONTENT_STRINGS[name]}#{content}"
-            end
+          if content.nil?
+            markup = nil
+          elsif escape && !content.html_safe? && !RAW_TEXT_ELEMENTS.include?(name)
+            # Unsafe content is text: Nokogiri escapes it as it serializes.
+            element.content = "#{PRE_CONTENT_STRINGS[name]}#{content}"
+          else
+            # Safe content is markup that was already rendered (often by this
+            # builder, one level down). Parsing it into nodes only for them to
+            # be serialized back into the same markup made nested tags cost
+            # O(depth * size), so splice it in after serializing instead.
+            markup = escape ? ERB::Util.unwrapped_html_escape(content) : content.to_s
           end
 
-          serialize(element).freeze.html_safe
+          html = serialize(element)
+          splice_markup(html, name, markup) if markup
+          html.freeze.html_safe
         end
 
         def tag_options(options, escape = true) # :nodoc:
@@ -1639,6 +1643,15 @@ module ActionView
           else
             def serialize(element)
               element.to_html
+            end
+          end
+
+          # Inserts +markup+ before +html+'s end tag. Void elements have no end
+          # tag and no content, so they render without it.
+          def splice_markup(html, name, markup)
+            end_tag = "</#{name}>"
+            if html.end_with?(end_tag)
+              html.insert(html.length - end_tag.length, "#{PRE_CONTENT_STRINGS[name]}#{markup}")
             end
           end
 
