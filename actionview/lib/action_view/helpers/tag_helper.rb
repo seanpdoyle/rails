@@ -1545,8 +1545,6 @@ module ActionView
           TagHelper.ensure_valid_html5_tag_name(name)
 
           attributes  = tag_options(options, escape)
-          document    = Nokogiri::HTML5::Document.new
-          document.encoding = (String === content ? content.encoding : Encoding::UTF_8).name
           element     = document.create_element name.to_s
 
           attributes.each { |attribute, value| element[attribute] = CGI.unescapeHTML(value.to_s) } if attributes.present?
@@ -1620,6 +1618,14 @@ module ActionView
         end
 
         private
+          # Every element this builder renders belongs to one document, so
+          # rendering an element doesn't pay to allocate and free a new one.
+          # Nokogiri frees unparented nodes along with their document, which
+          # lives as long as this builder's view context.
+          def document
+            @document ||= Nokogiri::HTML5::Document.new.tap { |document| document.encoding = "UTF-8" }
+          end
+
           def tag_string(name, options, content = nil, escape: true, &block)
             if content && block_given?
               content += @view_context.capture(self, &block)
