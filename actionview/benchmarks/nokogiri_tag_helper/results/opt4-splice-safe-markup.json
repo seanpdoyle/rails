@@ -1,0 +1,65 @@
+{
+  "label": "opt4-splice-safe-markup",
+  "ruby": "ruby 3.3.8 (2025-04-09 revision b200bad6cd) [aarch64-linux-gnu]",
+  "nokogiri": "1.19.6",
+  "results": {
+    "void": {
+      "ips": 217818.6,
+      "ips_error": 1.2,
+      "objs_per_call": 10.1,
+      "malloc_per_call": 1078,
+      "mp_bytes_per_call": 621
+    },
+    "text": {
+      "ips": 295453.7,
+      "ips_error": 0.8,
+      "objs_per_call": 12.1,
+      "malloc_per_call": 722,
+      "mp_bytes_per_call": 786
+    },
+    "attributes": {
+      "ips": 121140.8,
+      "ips_error": 0.9,
+      "objs_per_call": 26.1,
+      "malloc_per_call": 1399,
+      "mp_bytes_per_call": 1712
+    },
+    "tag.attributes": {
+      "ips": 161154.8,
+      "ips_error": 1.3,
+      "objs_per_call": 20.1,
+      "malloc_per_call": 1292,
+      "mp_bytes_per_call": 1378
+    },
+    "legacy tag()": {
+      "ips": 383791.4,
+      "ips_error": 0.9,
+      "objs_per_call": 11.1,
+      "malloc_per_call": 501,
+      "mp_bytes_per_call": 640
+    },
+    "nested x10": {
+      "ips": 30420.8,
+      "ips_error": 1.3,
+      "objs_per_call": 132.4,
+      "malloc_per_call": 6588,
+      "mp_bytes_per_call": 10504
+    },
+    "erb table x25": {
+      "ips": 1469.4,
+      "ips_error": 1.4,
+      "objs_per_call": 2446.0,
+      "malloc_per_call": 148562,
+      "mp_bytes_per_call": 203788
+    }
+  },
+  "sample": {
+    "void": "<input type=\"text\" name=\"q\" value=\"foo\">",
+    "text": "<p class=\"lead\">Hello &amp; &lt;world&gt;</p>",
+    "attributes": "<div class=\"a b\" data-controller=\"x\" data-action=\"click-&gt;x#y\" aria-label=\"Label\"></div>",
+    "tag.attributes": "type=\"text\" aria-label=\"Search\" disabled=\"disabled\"",
+    "legacy tag()": "<br class=\"clear\">",
+    "nested x10": "<div class=\"level-10\"><div class=\"level-9\"><div class=\"level-8\"><div class=\"level-7\"><div class=\"level-6\"><div class=\"level-5\"><div class=\"level-4\"><div class=\"level-3\"><div class=\"level-2\"><div class=\"level-1\">leaf &amp; text</div></div></div></div></div></div></div></div></div></div>",
+    "erb table x25": "<table class=\"table\">\n    <tr id=\"row_0\" class=\"row active\">\n      <td>Person &lt;0&gt; &amp; Co</td>\n      <td><a href=\"mailto:person0@example.com\" data-turbo=\"false\">person0@example.com</a></td>\n      <td><input type=\"checkbox\" name=\"active[]\" value=\"0\" checked=\"checked\"></td>\n</tr>    <tr id=\"row"
+  }
+}
