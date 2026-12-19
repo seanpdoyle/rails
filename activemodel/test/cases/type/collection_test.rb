@@ -101,6 +101,62 @@ module ActiveModel
         end
       end
 
+      test "#valid_value? returns true if value is nil" do
+        assert @collection.valid_value?(nil)
+      end
+
+      test "#serialize serializes nil as an empty collection" do
+        @serializer.expect(:encode, "[]", [[]])
+
+        assert_equal "[]", @collection.serialize(nil)
+      end
+
+      test "#serialize wraps value in an array if value is not an array" do
+        @element_type.expect(:serialize, "serialized 1", [1])
+        @serializer.expect(:encode, "serialized collection", [["serialized 1"]])
+
+        assert_equal "serialized collection", @collection.serialize(1)
+      end
+
+      test "#serializable? returns true if value is nil" do
+        assert @collection.serializable?(nil)
+      end
+
+      test "#serializable? wraps value in an array if value is not an array" do
+        @element_type.expect(:serializable?, true, [1])
+
+        assert @collection.serializable?(1)
+      end
+
+      test "#deserialize returns an empty array if value is nil" do
+        assert_equal [], @collection.deserialize(nil)
+      end
+
+      test "#deserialize returns an empty array if the decoded value is nil" do
+        @serializer.expect(:decode, nil, ["null"])
+
+        assert_equal [], @collection.deserialize("null")
+      end
+
+      test "#deserialize wraps the decoded value in an array if it is not an array" do
+        @serializer.expect(:decode, 1, ["1"])
+        @element_type.expect(:deserialize, 1, [1])
+
+        assert_equal [1], @collection.deserialize("1")
+      end
+
+      test "#changed_in_place? returns false if the raw value is nil and the collection is empty" do
+        assert_not @collection.changed_in_place?(nil, [])
+      end
+
+      test "#force_equality? returns true if value is an array" do
+        assert @collection.force_equality?([1, 2, 3])
+      end
+
+      test "#force_equality? returns false if value is not an array" do
+        assert_not @collection.force_equality?(1)
+      end
+
       test "#cast returns an empty array if value is nil" do
         assert_equal [], @collection.cast(nil)
       end
