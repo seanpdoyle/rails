@@ -1560,7 +1560,7 @@ module ActionView
             end
           end
 
-          element.to_html.freeze.html_safe
+          serialize(element).freeze.html_safe
         end
 
         def tag_options(options, escape = true) # :nodoc:
@@ -1624,6 +1624,22 @@ module ActionView
           # lives as long as this builder's view context.
           def document
             @document ||= Nokogiri::HTML5::Document.new.tap { |document| document.encoding = "UTF-8" }
+          end
+
+          # Nokogiri::HTML5::Node#to_html wraps the C serializer in a StringIO,
+          # SaveOptions, and a String#encode (with a fallback lambda) that is
+          # a no-op for this UTF-8 document, which costs ~3.75x the
+          # serialization itself. Until Nokogiri offers that fast path for
+          # UTF-8 output, call the serializer that #to_html calls.
+          if Nokogiri::XML::Node.private_method_defined?(:html_standard_serialize) &&
+              Nokogiri::XML::Node.instance_method(:html_standard_serialize).arity == 2
+            def serialize(element)
+              element.send(:html_standard_serialize, false, false)
+            end
+          else
+            def serialize(element)
+              element.to_html
+            end
           end
 
           def tag_string(name, options, content = nil, escape: true, &block)
