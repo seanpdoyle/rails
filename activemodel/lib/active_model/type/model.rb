@@ -22,11 +22,14 @@ module ActiveModel
       end
 
       def changed_in_place?(raw_old_value, value)
-        if (old_value = deserialize(raw_old_value))
-          old_value.attributes != value.attributes
-        else
-          !value.nil?
-        end
+        return !raw_old_value.nil? if value.nil?
+        return true if raw_old_value.nil?
+
+        decode(raw_old_value) != decode(serialize(value))
+      end
+
+      def mutable? # :nodoc:
+        true
       end
 
       def valid_value?(value)
@@ -44,20 +47,27 @@ module ActiveModel
       end
 
       def serialize(value)
+        value = cast(value) unless value.nil? || value.is_a?(klass)
         return nil if value.nil?
 
         serializer.encode(value.attributes_for_database)
       end
 
       def deserialize(value)
-        return nil if value.nil?
+        attributes = decode(value)
+        return nil unless attributes.is_a?(Hash)
 
-        attributes = serializer.decode(value)
-        klass.new(attributes)
+        klass.new(attributes.stringify_keys.slice(*klass.attribute_names))
       end
 
       private
         attr_reader :serializer
+
+        def decode(value)
+          return nil if value.nil?
+
+          serializer.decode(value) rescue nil
+        end
 
         def valid_hash?(value)
           value = value.transform_keys { |key| klass.attribute_alias(key) || key }
@@ -72,7 +82,7 @@ module ActiveModel
         def cast_value(value)
           case value
           when klass
-            value
+            value.dup
           when Hash
             klass.new(value)
           else
