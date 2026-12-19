@@ -1547,7 +1547,7 @@ module ActionView
           attributes  = tag_options(options, escape)
           element     = document.create_element name.to_s
 
-          attributes.each { |attribute, value| element[attribute] = CGI.unescapeHTML(value.to_s) } if attributes.present?
+          attributes.each { |attribute, value| element[attribute] = value } if attributes
 
           unless content.nil?
             if escape && !content.html_safe? && !RAW_TEXT_ELEMENTS.include?(name)
@@ -1673,25 +1673,39 @@ module ActionView
             output
           end
 
-          # Stores a single attribute into the +output+ Hash.
+          # Stores a single attribute into the +output+ Hash, keyed by its
+          # (escaped) name.
+          #
+          # The value is the text the attribute holds, not its HTML: Nokogiri
+          # escapes attribute values as it serializes them. Values that are
+          # already HTML (+html_safe?+ ones, or any value when +escape+ is
+          # false) are unescaped once, so that serializing them renders the
+          # same markup that interpolating them did.
           def append_tag_option(output, key, value, escape)
             key = key.to_s
             key = ERB::Util.xml_name_escape(key) if escape
 
-            case value
-            when String
-              value = escape ? ERB::Util.unwrapped_html_escape(value) : value.to_s
-            when Array, Hash, Set
-              value = TagHelper.build_tag_values(value) if key == "class"
-              value = escape ? @view_context.safe_join(value, " ") : value.join(" ")
-            when Regexp
-              value = escape ? ERB::Util.unwrapped_html_escape(value.source) : value.source
-            else
-              value = escape ? ERB::Util.unwrapped_html_escape(value) : value.to_s
-            end
-            value = value.gsub('"', "&quot;") if value.include?('"')
+            output[key] =
+              case value
+              when String
+                attribute_text(value, escape)
+              when Array, Hash, Set
+                value = TagHelper.build_tag_values(value) if key == "class"
+                value.map { |token| attribute_text(token, escape) }.join(" ")
+              when Regexp
+                attribute_text(value.source, escape)
+              else
+                attribute_text(value, escape)
+              end
+          end
 
-            output[key] = value.to_s.html_safe
+          def attribute_text(value, escape)
+            if escape && !value.html_safe?
+              value.to_s
+            else
+              value = value.to_s
+              value.include?("&") ? CGI.unescapeHTML(value) : value
+            end
           end
 
           def prefix_tag_option(prefix, key, value, escape)
