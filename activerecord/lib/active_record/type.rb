@@ -4,6 +4,7 @@ require "active_model/type"
 
 require "active_record/type/internal/timezone"
 
+require "active_record/type/collection"
 require "active_record/type/date"
 require "active_record/type/date_time"
 require "active_record/type/decimal_without_scale"
@@ -59,7 +60,6 @@ module ActiveRecord
     BigInteger = ActiveModel::Type::BigInteger
     Binary = ActiveModel::Type::Binary
     Boolean = ActiveModel::Type::Boolean
-    Collection = ActiveModel::Type::Collection
     Decimal = ActiveModel::Type::Decimal
     Float = ActiveModel::Type::Float
     Integer = ActiveModel::Type::Integer
