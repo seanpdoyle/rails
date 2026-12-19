@@ -22,10 +22,13 @@ module ActiveModel
       end
 
       def changed_in_place?(raw_old_value, value)
-        return !raw_old_value.nil? if value.nil?
-        return true if raw_old_value.nil?
-
-        decode(raw_old_value) != decode(serialize(value))
+        if value.nil?
+          !raw_old_value.nil?
+        elsif raw_old_value.nil?
+          true
+        else
+          decode(raw_old_value) != decode(serialize(value))
+        end
       end
 
       def mutable? # :nodoc:
@@ -33,9 +36,14 @@ module ActiveModel
       end
 
       def valid_value?(value)
-        return valid_hash?(value) if value.is_a?(Hash)
-
-        value.is_a?(klass)
+        case value
+        when Hash
+          valid_hash?(value)
+        when klass
+          true
+        else
+          false
+        end
       end
 
       def type
@@ -47,26 +55,32 @@ module ActiveModel
       end
 
       def serialize(value)
-        value = cast(value) unless value.nil? || value.is_a?(klass)
-        return nil if value.nil?
-
-        serializer.encode(value.attributes_for_database)
+        case value
+        when nil
+          nil
+        when klass
+          serializer.encode(value.attributes_for_database)
+        else
+          serialize(cast(value))
+        end
       end
 
       def deserialize(value)
-        attributes = decode(value)
-        return nil unless attributes.is_a?(Hash)
-
-        klass.new(attributes.stringify_keys.slice(*klass.attribute_names))
+        case attributes = decode(value)
+        when Hash
+          klass.new(attributes.stringify_keys.slice(*klass.attribute_names))
+        end
       end
 
       private
         attr_reader :serializer
 
         def decode(value)
-          return nil if value.nil?
-
-          serializer.decode(value) rescue nil
+          if value.nil?
+            nil
+          else
+            serializer.decode(value) rescue nil
+          end
         end
 
         def valid_hash?(value)
